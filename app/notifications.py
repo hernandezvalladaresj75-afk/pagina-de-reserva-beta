@@ -2,24 +2,14 @@
 
 import asyncio
 import logging
-import os
 import smtplib
 from email.message import EmailMessage
 from urllib.parse import quote
 
+from app.config import settings
 from app.models import Reservation
 
 logger = logging.getLogger(__name__)
-
-# Datos oficiales del propietario (pueden sobrescribirse con variables de entorno)
-OWNER_EMAIL: str = os.getenv("OWNER_EMAIL", "hernandezvalladaresj75@gmail.com")
-OWNER_WHATSAPP: str = os.getenv("OWNER_WHATSAPP", "+584127396612")
-
-# Configuración SMTP para envío automático por correo
-SMTP_HOST: str = os.getenv("SMTP_HOST", "smtp.gmail.com")
-SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
-SMTP_USER: str = os.getenv("SMTP_USER", "")
-SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
 
 
 def _normalize_whatsapp_number(phone: str) -> str:
@@ -45,13 +35,13 @@ def format_reservation_summary(reservation: Reservation) -> str:
         f"👥 Asistentes: {reservation.guests_count} personas\n"
         f"💰 Total estimado: ${reservation.total_price:.2f}\n"
         f"📝 Notas: {notes}\n"
-        f"📲 Destino propietario: {OWNER_WHATSAPP}\n"
+        f"📲 Destino propietario: {settings.OWNER_WHATSAPP}\n"
     )
 
 
 def build_owner_whatsapp_link(reservation: Reservation) -> str:
     """Genera un enlace directo de WhatsApp hacia el número del propietario."""
-    clean_phone = _normalize_whatsapp_number(OWNER_WHATSAPP)
+    clean_phone = _normalize_whatsapp_number(settings.OWNER_WHATSAPP)
     message = format_reservation_summary(reservation)
     encoded_text = quote(message)
     return f"https://wa.me/{clean_phone}?text={encoded_text}"
@@ -59,7 +49,7 @@ def build_owner_whatsapp_link(reservation: Reservation) -> str:
 
 def _send_smtp_sync(subject: str, body: str, recipient: str) -> None:
     """Envía un correo electrónico usando SMTP con STARTTLS."""
-    if not SMTP_USER or not SMTP_PASSWORD:
+    if not settings.SMTP_USER or not settings.SMTP_PASSWORD:
         logger.warning(
             "SMTP no configurado (faltan SMTP_USER / SMTP_PASSWORD). "
             "Simulando envío de correo a %s:\n%s",
@@ -70,13 +60,13 @@ def _send_smtp_sync(subject: str, body: str, recipient: str) -> None:
 
     msg = EmailMessage()
     msg["Subject"] = subject
-    msg["From"] = SMTP_USER
+    msg["From"] = settings.SMTP_USER
     msg["To"] = recipient
     msg.set_content(body)
 
-    with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=15) as server:
+    with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=15) as server:
         server.starttls()
-        server.login(SMTP_USER, SMTP_PASSWORD)
+        server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
         server.send_message(msg)
 
     logger.info("Correo de notificación enviado exitosamente a %s", recipient)
@@ -88,13 +78,13 @@ async def notify_owner_new_booking(reservation: Reservation) -> None:
     subject = f"Nueva Reserva #{reservation.id} - {reservation.facility.name}"
     wa_link = build_owner_whatsapp_link(reservation)
 
-    logger.info("Enlace de WhatsApp para %s: %s", OWNER_WHATSAPP, wa_link)
+    logger.info("Enlace de WhatsApp para %s: %s", settings.OWNER_WHATSAPP, wa_link)
 
     try:
-        await asyncio.to_thread(_send_smtp_sync, subject, summary, OWNER_EMAIL)
-    except Exception as exc:
+        await asyncio.to_thread(_send_smtp_sync, subject, summary, settings.OWNER_EMAIL)
+    except (smtplib.SMTPException, OSError) as exc:
         logger.error(
             "Error al enviar notificación por correo a %s: %s",
-            OWNER_EMAIL,
+            settings.OWNER_EMAIL,
             exc,
         )

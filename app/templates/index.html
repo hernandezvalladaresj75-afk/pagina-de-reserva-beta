@@ -11,7 +11,7 @@
     <nav class="bg-emerald-700 text-white shadow-lg">
         <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
             <span class="text-2xl font-extrabold tracking-tight">⚽ ArenaSport Complex</span>
-            <span class="text-sm bg-emerald-800 px-3 py-1 rounded-full">Sistema Local de Reservas</span>
+            <span class="text-sm bg-emerald-800 px-3 py-1 rounded-full">Sistema de Reservas Online</span>
         </div>
     </nav>
 
@@ -133,6 +133,15 @@
             evento: 'bg-purple-100 text-purple-800'
         };
 
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         async function loadFacilities(category = '') {
             const url = category ? `/api/facilities?category=${category}` : '/api/facilities';
             const res = await fetch(url);
@@ -148,17 +157,20 @@
             }
 
             data.forEach(item => {
+                const safeName = escapeHtml(item.name);
+                const safeDesc = escapeHtml(item.description);
+                const safeCategory = escapeHtml(item.category.replace('_', ' '));
                 grid.innerHTML += `
                     <div class="bg-white rounded-xl shadow-md p-6 border border-slate-100 flex flex-col justify-between">
                         <div>
                             <div class="flex justify-between items-start mb-2">
-                                <span class="text-xs font-bold uppercase px-2.5 py-1 rounded-full ${badgeColors[item.category]}">
-                                    ${item.category.replace('_', ' ')}
+                                <span class="text-xs font-bold uppercase px-2.5 py-1 rounded-full ${badgeColors[item.category] || 'bg-slate-100 text-slate-800'}">
+                                    ${safeCategory}
                                 </span>
                                 <span class="text-lg font-extrabold text-emerald-600">$${item.price_per_hour}/h</span>
                             </div>
-                            <h3 class="text-xl font-bold text-slate-800 mb-2">${item.name}</h3>
-                            <p class="text-slate-600 text-sm mb-4">${item.description}</p>
+                            <h3 class="text-xl font-bold text-slate-800 mb-2">${safeName}</h3>
+                            <p class="text-slate-600 text-sm mb-4">${safeDesc}</p>
                         </div>
                         <div class="pt-4 border-t flex justify-between items-center text-xs text-slate-500">
                             <span>👥 Capacidad: ${item.capacity} pers.</span>
@@ -169,7 +181,7 @@
                     </div>
                 `;
                 if (!category) {
-                    select.innerHTML += `<option value="${item.id}">${item.name} ($${item.price_per_hour}/h)</option>`;
+                    select.innerHTML += `<option value="${item.id}">${safeName} ($${item.price_per_hour}/h)</option>`;
                 }
             });
             updatePricePreview();
@@ -203,8 +215,31 @@
 
         async function cancelReservation(id) {
             if (!confirm(`¿Seguro que deseas cancelar la reserva #${id}?`)) return;
-            const res = await fetch(`/api/reservations/${id}/cancel`, { method: 'PATCH' });
-            if (res.ok) loadReservations();
+            let adminKey = sessionStorage.getItem('arenasport_admin_key') || '';
+            const headers = adminKey ? { 'X-Admin-Key': adminKey } : {};
+            let res = await fetch(`/api/reservations/${id}/cancel`, { method: 'PATCH', headers });
+
+            if (res.status === 401 || res.status === 403) {
+                const enteredKey = prompt('Ingresa la clave administrativa (ADMIN_API_KEY) para cancelar esta reserva:');
+                if (!enteredKey) return;
+                adminKey = enteredKey.trim();
+                res = await fetch(`/api/reservations/${id}/cancel`, {
+                    method: 'PATCH',
+                    headers: { 'X-Admin-Key': adminKey }
+                });
+                if (res.ok) {
+                    sessionStorage.setItem('arenasport_admin_key', adminKey);
+                } else {
+                    sessionStorage.removeItem('arenasport_admin_key');
+                }
+            }
+
+            if (res.ok) {
+                loadReservations();
+            } else {
+                const err = await res.json().catch(() => ({}));
+                alert(`No se pudo cancelar la reserva: ${err.detail || 'Error de autorización o servidor.'}`);
+            }
         }
 
         async function loadReservations() {
@@ -218,14 +253,14 @@
                 const isCancelled = r.status === 'cancelada';
                 return `
                 <tr class="${isCancelled ? 'opacity-50 bg-slate-50' : ''}">
-                    <td class="py-2.5 font-medium">${r.facility.name}</td>
-                    <td class="py-2.5">${r.customer_name}<br><span class="text-xs text-slate-400">${r.customer_phone}</span></td>
+                    <td class="py-2.5 font-medium">${escapeHtml(r.facility.name)}</td>
+                    <td class="py-2.5">${escapeHtml(r.customer_name)}<br><span class="text-xs text-slate-400">${escapeHtml(r.customer_phone)}</span></td>
                     <td class="py-2.5 text-xs">${new Date(r.start_time).toLocaleString()}</td>
                     <td class="py-2.5 font-bold text-emerald-600">$${r.total_price}</td>
                     <td class="py-2.5 space-x-2">
                         ${isCancelled 
                             ? '<span class="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded">Cancelada</span>'
-                            : `<a href="${r.owner_whatsapp_url}" target="_blank" class="text-xs bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700">WhatsApp</a>
+                            : `<a href="${encodeURI(r.owner_whatsapp_url || '#')}" target="_blank" rel="noopener noreferrer" class="text-xs bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700">WhatsApp</a>
                                <button onclick="cancelReservation(${r.id})" class="text-xs text-red-600 hover:underline">Cancelar</button>`
                         }
                     </td>

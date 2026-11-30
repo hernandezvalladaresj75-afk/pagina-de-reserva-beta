@@ -2,7 +2,6 @@
 
 import logging
 from datetime import date, datetime, time
-from typing import List, Optional
 
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,12 +15,10 @@ logger = logging.getLogger(__name__)
 
 class BookingConflictError(Exception):
     """Excepción lanzada cuando existe un solapamiento horario en la instalación."""
-    pass
 
 
 class FacilityNotFoundError(Exception):
     """Excepción lanzada cuando la instalación o reserva solicitada no existe."""
-    pass
 
 
 async def seed_initial_facilities(db: AsyncSession) -> None:
@@ -134,8 +131,8 @@ async def create_reservation(
 
 
 async def get_reservations_filtered(
-    db: AsyncSession, target_date: Optional[date] = None
-) -> List[Reservation]:
+    db: AsyncSession, target_date: date | None = None
+) -> list[Reservation]:
     """Lista las reservas confirmadas o canceladas, filtrando opcionalmente por día."""
     stmt = select(Reservation).options(selectinload(Reservation.facility))
     if target_date:
