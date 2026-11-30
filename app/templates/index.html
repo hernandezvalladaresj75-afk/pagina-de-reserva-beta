@@ -268,10 +268,19 @@
             `}).join('');
         }
 
+        function formatApiError(result) {
+            if (!result || !result.detail) return 'Verifica los datos ingresados.';
+            if (typeof result.detail === 'string') return result.detail;
+            if (Array.isArray(result.detail)) {
+                return result.detail.map(err => err.msg || 'Dato inválido').join(' | ');
+            }
+            return 'Error al procesar la solicitud.';
+        }
+
         document.getElementById('booking-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const alertBox = document.getElementById('alert-box');
-            
+
             const payload = {
                 facility_id: parseInt(document.getElementById('facility_id').value),
                 customer_name: document.getElementById('customer_name').value,
@@ -283,29 +292,35 @@
                 special_notes: document.getElementById('special_notes').value || null
             };
 
-            const res = await fetch('/api/reservations', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
-            const result = await res.json();
             alertBox.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-emerald-100', 'text-emerald-700');
 
-            if (res.ok) {
-                alertBox.classList.add('bg-emerald-100', 'text-emerald-700');
-                alertBox.innerHTML = `
-                    ✅ ¡Reserva #${result.id} confirmada! Total: $${result.total_price}.<br>
-                    <a href="${result.owner_whatsapp_url}" target="_blank" class="inline-block mt-2 bg-green-600 text-white px-3 py-1 rounded text-xs font-bold">
-                        📲 Enviar comprobante al WhatsApp del Propietario
-                    </a>
-                `;
-                e.target.reset();
-                updatePricePreview();
-                loadReservations();
-            } else {
+            try {
+                const res = await fetch('/api/reservations', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await res.json().catch(() => ({}));
+
+                if (res.ok) {
+                    alertBox.classList.add('bg-emerald-100', 'text-emerald-700');
+                    alertBox.innerHTML = `
+                        ✅ ¡Reserva #${result.id} confirmada! Total: $${result.total_price}.<br>
+                        <a href="${encodeURI(result.owner_whatsapp_url || '#')}" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 bg-green-600 text-white px-3 py-1 rounded text-xs font-bold">
+                            📲 Enviar comprobante al WhatsApp del Propietario
+                        </a>
+                    `;
+                    e.target.reset();
+                    updatePricePreview();
+                    loadReservations();
+                } else {
+                    alertBox.classList.add('bg-red-100', 'text-red-700');
+                    alertBox.textContent = `❌ Error: ${formatApiError(result)}`;
+                }
+            } catch (_err) {
                 alertBox.classList.add('bg-red-100', 'text-red-700');
-                alertBox.textContent = `❌ Error: ${result.detail || 'Verifica los datos ingresados.'}`;
+                alertBox.textContent = '❌ Error de conexión con el servidor. Intenta nuevamente.';
             }
         });
 

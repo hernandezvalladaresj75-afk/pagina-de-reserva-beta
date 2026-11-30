@@ -1,6 +1,7 @@
 """Pruebas automatizadas para ArenaSport Complex."""
 
 import json
+import ssl
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -10,7 +11,7 @@ import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app import main as main_module
-from app.config import settings
+from app.config import Settings, settings
 from app.database import Base, get_db, normalize_database_url
 from app.services import seed_initial_facilities
 
@@ -116,7 +117,8 @@ def test_normalize_database_url_variants() -> None:
         "postgres://user:pass@db.render.com:5432/arenasport?sslmode=require"
     )
     assert url_pg == "postgresql+asyncpg://user:pass@db.render.com:5432/arenasport"
-    assert args_pg == {"ssl": "require"}
+    assert isinstance(args_pg["ssl"], ssl.SSLContext)
+    assert args_pg["ssl"].verify_mode == ssl.CERT_NONE
 
     url_pg2, args_pg2 = normalize_database_url(
         "postgresql://user:pass@localhost:5432/arenasport"
@@ -127,6 +129,17 @@ def test_normalize_database_url_variants() -> None:
     url_sqlite, args_sqlite = normalize_database_url("sqlite:///./local.db")
     assert url_sqlite == "sqlite+aiosqlite:///./local.db"
     assert args_sqlite == {"check_same_thread": False}
+
+
+def test_settings_handles_empty_numeric_env_vars(monkeypatch) -> None:
+    """Verifica que variables vacías en Render no rompan la carga de Settings."""
+    monkeypatch.setenv("SMTP_PORT", "")
+    monkeypatch.setenv("APP_PORT", "")
+    monkeypatch.setenv("PORT", "")
+    loaded = Settings(_env_file=None)
+    assert loaded.SMTP_PORT == 587
+    assert loaded.APP_PORT == 8000
+    assert loaded.PORT is None
 
 
 @pytest.mark.asyncio

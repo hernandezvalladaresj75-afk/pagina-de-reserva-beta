@@ -1,6 +1,7 @@
 """Módulo de configuración de la conexión asíncrona a la base de datos."""
 
 import logging
+import ssl
 from collections.abc import AsyncGenerator
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -19,12 +20,25 @@ logger = logging.getLogger(__name__)
 DEFAULT_SQLITE_URL = "sqlite+aiosqlite:///./complejo_deportivo.db"
 
 
+def _build_ssl_context(mode: str) -> ssl.SSLContext:
+    """Construye un `SSLContext` compatible con `asyncpg` según el modo SSL solicitado."""
+    normalized = mode.strip().lower()
+    ctx = ssl.create_default_context(ssl.Purpose.SERVER_AUTH)
+    if normalized in {"verify-ca", "verify-full"}:
+        ctx.check_hostname = normalized == "verify-full"
+        ctx.verify_mode = ssl.CERT_REQUIRED
+    else:
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+    return ctx
+
+
 def normalize_database_url(raw_url: str) -> tuple[str, dict[str, Any]]:
     """Normaliza la URL de base de datos para SQLAlchemy asíncrono y extrae connect_args.
 
     Convierte URLs estándar de Render (`postgres://`, `postgresql://`) al driver
     asíncrono `postgresql+asyncpg://` y traduce parámetros incompatibles con
-    `asyncpg` como `sslmode` a `connect_args`.
+    `asyncpg` como `sslmode` a un `ssl.SSLContext` en `connect_args`.
 
     Args:
         raw_url: Cadena de conexión configurada en el entorno.
@@ -56,9 +70,9 @@ def normalize_database_url(raw_url: str) -> tuple[str, dict[str, Any]]:
         filtered_params: list[tuple[str, str]] = []
         for key, value in parse_qsl(parsed.query, keep_blank_values=True):
             lowered = key.lower()
-            if lowered == "sslmode":
-                if value.lower() != "disable":
-                    connect_args["ssl"] = value
+            if lowered in {"sslmode", "ssl"}:
+                if value.strip().lower() != "disable":
+                    connect_args["ssl"] = _build_ssl_context(value)
             elif lowered == "channel_binding":
                 continue
             else:

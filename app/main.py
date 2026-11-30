@@ -138,12 +138,19 @@ async def verify_admin_key(
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Gestiona el ciclo de vida de inicialización y cierre de la aplicación."""
+    logger.info(
+        "Iniciando ArenaSport (env=%s, db_dialect=%s)...",
+        settings.ENVIRONMENT,
+        engine.dialect.name,
+    )
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     async with AsyncSessionLocal() as session:
         await seed_initial_facilities(session)
+    logger.info("Base de datos y catálogo inicial listos.")
     yield
     await engine.dispose()
+    logger.info("Motor de base de datos cerrado correctamente.")
 
 
 app = FastAPI(

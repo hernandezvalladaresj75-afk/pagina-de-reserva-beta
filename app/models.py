@@ -1,7 +1,7 @@
 """Modelos ORM para la gestión de instalaciones y reservas del complejo."""
 
 import enum
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import DateTime, Enum, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -11,7 +11,7 @@ from app.database import Base
 
 def _utc_now_naive() -> datetime:
     """Retorna la fecha y hora UTC actual sin tzinfo para compatibilidad ORM."""
-    return datetime.now(UTC).replace(tzinfo=None)
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class CategoryType(str, enum.Enum):
