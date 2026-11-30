@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArenaSport | Reservas de Canchas, Eventos y Fiestas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+
+    <nav class="bg-emerald-700 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+            <span class="text-2xl font-extrabold tracking-tight">⚽ ArenaSport Complex</span>
+            <span class="text-sm bg-emerald-800 px-3 py-1 rounded-full">Sistema Local de Reservas</span>
+        </div>
+    </nav>
+
+    <header class="bg-emerald-600 text-white py-10 px-4 text-center">
+        <h1 class="text-3xl md:text-4xl font-bold mb-2">Tu espacio para el deporte y las celebraciones</h1>
+        <p class="text-emerald-100 max-w-2xl mx-auto">
+            Alquila canchas profesionales, organiza torneos corporativos o celebra cumpleaños y fiestas infantiles.
+        </p>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <!-- Catálogo y Agenda -->
+        <section class="lg:col-span-2 space-y-6">
+            <div class="flex flex-wrap gap-2">
+                <button onclick="loadFacilities('')" class="bg-emerald-600 text-white px-4 py-2 rounded-lg font-medium shadow">Todos</button>
+                <button onclick="loadFacilities('cancha')" class="bg-white text-slate-700 hover:bg-emerald-50 px-4 py-2 rounded-lg font-medium shadow">⚽ Canchas</button>
+                <button onclick="loadFacilities('cumpleanos')" class="bg-white text-slate-700 hover:bg-emerald-50 px-4 py-2 rounded-lg font-medium shadow">🎂 Cumpleaños</button>
+                <button onclick="loadFacilities('fiesta_infantil')" class="bg-white text-slate-700 hover:bg-emerald-50 px-4 py-2 rounded-lg font-medium shadow">🎈 Fiestas Infantiles</button>
+                <button onclick="loadFacilities('evento')" class="bg-white text-slate-700 hover:bg-emerald-50 px-4 py-2 rounded-lg font-medium shadow">🏆 Eventos</button>
+            </div>
+
+            <div id="facilities-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+
+            <!-- Agenda con Filtro y Cancelación -->
+            <div class="bg-white p-6 rounded-xl shadow-md mt-8">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <h2 class="text-xl font-bold text-slate-800">📅 Agenda de Reservas</h2>
+                    <div class="flex items-center gap-2">
+                        <input type="date" id="filter-date" onchange="loadReservations()" class="border rounded-lg px-3 py-1.5 text-sm">
+                        <button onclick="clearDateFilter()" class="text-xs bg-slate-100 hover:bg-slate-200 px-3 py-2 rounded-lg font-medium">Ver todas</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b text-slate-500 text-sm">
+                                <th class="py-2">Espacio</th>
+                                <th class="py-2">Cliente</th>
+                                <th class="py-2">Horario</th>
+                                <th class="py-2">Total</th>
+                                <th class="py-2">Estado / Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reservations-table" class="text-sm divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Formulario de Reserva -->
+        <aside class="bg-white p-6 rounded-xl shadow-lg h-fit sticky top-6 border border-slate-100">
+            <h2 class="text-2xl font-bold text-slate-800 mb-4">Nueva Reserva</h2>
+            
+            <div id="alert-box" class="hidden p-3 rounded-lg mb-4 text-sm font-medium"></div>
+
+            <form id="booking-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Espacio o Paquete</label>
+                    <select id="facility_id" onchange="updatePricePreview()" required class="w-full border rounded-lg p-2.5 bg-slate-50"></select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Nombre Completo</label>
+                    <input type="text" id="customer_name" required placeholder="Ej. Carlos Mendoza" class="w-full border rounded-lg p-2.5">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Correo Electrónico</label>
+                        <input type="email" id="customer_email" required placeholder="carlos@email.com" class="w-full border rounded-lg p-2.5">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Teléfono / WhatsApp</label>
+                        <input type="tel" id="customer_phone" required placeholder="04141234567" class="w-full border rounded-lg p-2.5">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Inicio</label>
+                        <input type="datetime-local" id="start_time" onchange="updatePricePreview()" required class="w-full border rounded-lg p-2.5">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold mb-1">Fin</label>
+                        <input type="datetime-local" id="end_time" onchange="updatePricePreview()" required class="w-full border rounded-lg p-2.5">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Cantidad de Asistentes</label>
+                    <input type="number" id="guests_count" value="10" min="1" max="500" required class="w-full border rounded-lg p-2.5">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold mb-1">Notas (Temática, Catering, Árbitro...)</label>
+                    <textarea id="special_notes" rows="2" placeholder="Ej. Cumpleaños temática fútbol..." class="w-full border rounded-lg p-2.5"></textarea>
+                </div>
+
+                <!-- Vista previa del total -->
+                <div class="bg-slate-100 p-3 rounded-lg flex justify-between items-center">
+                    <span class="text-sm font-medium text-slate-600">Total estimado:</span>
+                    <span id="price-preview" class="text-xl font-extrabold text-emerald-700">$0.00</span>
+                </div>
+
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg shadow transition">
+                    Confirmar Reserva
+                </button>
+            </form>
+        </aside>
+    </main>
+
+    <script>
+        let facilitiesCache = [];
+        const badgeColors = {
+            cancha: 'bg-blue-100 text-blue-800',
+            cumpleanos: 'bg-amber-100 text-amber-800',
+            fiesta_infantil: 'bg-pink-100 text-pink-800',
+            evento: 'bg-purple-100 text-purple-800'
+        };
+
+        async function loadFacilities(category = '') {
+            const url = category ? `/api/facilities?category=${category}` : '/api/facilities';
+            const res = await fetch(url);
+            const data = await res.json();
+
+            const grid = document.getElementById('facilities-grid');
+            const select = document.getElementById('facility_id');
+            
+            grid.innerHTML = '';
+            if (!category) {
+                facilitiesCache = data;
+                select.innerHTML = '';
+            }
+
+            data.forEach(item => {
+                grid.innerHTML += `
+                    <div class="bg-white rounded-xl shadow-md p-6 border border-slate-100 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-xs font-bold uppercase px-2.5 py-1 rounded-full ${badgeColors[item.category]}">
+                                    ${item.category.replace('_', ' ')}
+                                </span>
+                                <span class="text-lg font-extrabold text-emerald-600">$${item.price_per_hour}/h</span>
+                            </div>
+                            <h3 class="text-xl font-bold text-slate-800 mb-2">${item.name}</h3>
+                            <p class="text-slate-600 text-sm mb-4">${item.description}</p>
+                        </div>
+                        <div class="pt-4 border-t flex justify-between items-center text-xs text-slate-500">
+                            <span>👥 Capacidad: ${item.capacity} pers.</span>
+                            <button onclick="selectFacility(${item.id})" class="text-emerald-600 font-bold hover:underline">
+                                Seleccionar →
+                            </button>
+                        </div>
+                    </div>
+                `;
+                if (!category) {
+                    select.innerHTML += `<option value="${item.id}">${item.name} ($${item.price_per_hour}/h)</option>`;
+                }
+            });
+            updatePricePreview();
+        }
+
+        function updatePricePreview() {
+            const facId = parseInt(document.getElementById('facility_id').value);
+            const startVal = document.getElementById('start_time').value;
+            const endVal = document.getElementById('end_time').value;
+            const facility = facilitiesCache.find(f => f.id === facId);
+
+            if (!facility || !startVal || !endVal) {
+                document.getElementById('price-preview').textContent = '$0.00';
+                return;
+            }
+            const hours = (new Date(endVal) - new Date(startVal)) / 3600000;
+            const total = hours > 0 ? (hours * facility.price_per_hour).toFixed(2) : '0.00';
+            document.getElementById('price-preview').textContent = `$${total}`;
+        }
+
+        function selectFacility(id) {
+            document.getElementById('facility_id').value = id;
+            updatePricePreview();
+            document.getElementById('customer_name').focus();
+        }
+
+        function clearDateFilter() {
+            document.getElementById('filter-date').value = '';
+            loadReservations();
+        }
+
+        async function cancelReservation(id) {
+            if (!confirm(`¿Seguro que deseas cancelar la reserva #${id}?`)) return;
+            const res = await fetch(`/api/reservations/${id}/cancel`, { method: 'PATCH' });
+            if (res.ok) loadReservations();
+        }
+
+        async function loadReservations() {
+            const dateVal = document.getElementById('filter-date').value;
+            const url = dateVal ? `/api/reservations?date_filter=${dateVal}` : '/api/reservations';
+            const res = await fetch(url);
+            const data = await res.json();
+            const tbody = document.getElementById('reservations-table');
+
+            tbody.innerHTML = data.map(r => {
+                const isCancelled = r.status === 'cancelada';
+                return `
+                <tr class="${isCancelled ? 'opacity-50 bg-slate-50' : ''}">
+                    <td class="py-2.5 font-medium">${r.facility.name}</td>
+                    <td class="py-2.5">${r.customer_name}<br><span class="text-xs text-slate-400">${r.customer_phone}</span></td>
+                    <td class="py-2.5 text-xs">${new Date(r.start_time).toLocaleString()}</td>
+                    <td class="py-2.5 font-bold text-emerald-600">$${r.total_price}</td>
+                    <td class="py-2.5 space-x-2">
+                        ${isCancelled 
+                            ? '<span class="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded">Cancelada</span>'
+                            : `<a href="${r.owner_whatsapp_url}" target="_blank" class="text-xs bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700">WhatsApp</a>
+                               <button onclick="cancelReservation(${r.id})" class="text-xs text-red-600 hover:underline">Cancelar</button>`
+                        }
+                    </td>
+                </tr>
+            `}).join('');
+        }
+
+        document.getElementById('booking-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const alertBox = document.getElementById('alert-box');
+            
+            const payload = {
+                facility_id: parseInt(document.getElementById('facility_id').value),
+                customer_name: document.getElementById('customer_name').value,
+                customer_email: document.getElementById('customer_email').value,
+                customer_phone: document.getElementById('customer_phone').value,
+                start_time: document.getElementById('start_time').value,
+                end_time: document.getElementById('end_time').value,
+                guests_count: parseInt(document.getElementById('guests_count').value),
+                special_notes: document.getElementById('special_notes').value || null
+            };
+
+            const res = await fetch('/api/reservations', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const result = await res.json();
+            alertBox.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-emerald-100', 'text-emerald-700');
+
+            if (res.ok) {
+                alertBox.classList.add('bg-emerald-100', 'text-emerald-700');
+                alertBox.innerHTML = `
+                    ✅ ¡Reserva #${result.id} confirmada! Total: $${result.total_price}.<br>
+                    <a href="${result.owner_whatsapp_url}" target="_blank" class="inline-block mt-2 bg-green-600 text-white px-3 py-1 rounded text-xs font-bold">
+                        📲 Enviar comprobante al WhatsApp del Propietario
+                    </a>
+                `;
+                e.target.reset();
+                updatePricePreview();
+                loadReservations();
+            } else {
+                alertBox.classList.add('bg-red-100', 'text-red-700');
+                alertBox.textContent = `❌ Error: ${result.detail || 'Verifica los datos ingresados.'}`;
+            }
+        });
+
+        loadFacilities();
+        loadReservations();
+    </script>
+</body>
+</html>
