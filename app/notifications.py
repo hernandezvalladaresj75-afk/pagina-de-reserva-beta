@@ -43,7 +43,7 @@ def build_owner_whatsapp_link(reservation: Reservation) -> str:
     """Genera un enlace directo de WhatsApp hacia el número del propietario."""
     clean_phone = _normalize_whatsapp_number(settings.OWNER_WHATSAPP)
     message = format_reservation_summary(reservation)
-    encoded_text = quote(message)
+    encoded_text = quote(message, safe="")
     return f"https://wa.me/{clean_phone}?text={encoded_text}"
 
 

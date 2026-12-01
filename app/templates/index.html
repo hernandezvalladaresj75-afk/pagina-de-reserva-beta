@@ -142,6 +142,11 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function safeWhatsappUrl(url) {
+            if (typeof url !== 'string') return '#';
+            return url.startsWith('https://wa.me/') ? escapeHtml(url) : '#';
+        }
+
         async function loadFacilities(category = '') {
             const url = category ? `/api/facilities?category=${category}` : '/api/facilities';
             const res = await fetch(url);
@@ -260,7 +265,7 @@
                     <td class="py-2.5 space-x-2">
                         ${isCancelled 
                             ? '<span class="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded">Cancelada</span>'
-                            : `<a href="${encodeURI(r.owner_whatsapp_url || '#')}" target="_blank" rel="noopener noreferrer" class="text-xs bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700">WhatsApp</a>
+                            : `<a href="${safeWhatsappUrl(r.owner_whatsapp_url)}" target="_blank" rel="noopener noreferrer" class="text-xs bg-green-600 text-white px-2 py-1 rounded hover:bg-green-700">WhatsApp</a>
                                <button onclick="cancelReservation(${r.id})" class="text-xs text-red-600 hover:underline">Cancelar</button>`
                         }
                     </td>
@@ -307,7 +312,7 @@
                     alertBox.classList.add('bg-emerald-100', 'text-emerald-700');
                     alertBox.innerHTML = `
                         ✅ ¡Reserva #${result.id} confirmada! Total: $${result.total_price}.<br>
-                        <a href="${encodeURI(result.owner_whatsapp_url || '#')}" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 bg-green-600 text-white px-3 py-1 rounded text-xs font-bold">
+                        <a href="${safeWhatsappUrl(result.owner_whatsapp_url)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 bg-green-600 text-white px-3 py-1 rounded text-xs font-bold">
                             📲 Enviar comprobante al WhatsApp del Propietario
                         </a>
                     `;

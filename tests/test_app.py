@@ -5,6 +5,7 @@ import ssl
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 import pytest_asyncio
@@ -189,6 +190,12 @@ async def test_booking_conflict_and_admin_cancel(isolated_db, monkeypatch) -> No
     created = json.loads(create_body)
     assert created["total_price"] == 90.0
     assert "https://wa.me/584127396612?text=" in created["owner_whatsapp_url"]
+    decoded_msg = parse_qs(urlsplit(created["owner_whatsapp_url"]).query)["text"][0]
+    assert "NUEVA RESERVA #" in decoded_msg
+    assert "%20" not in decoded_msg
+
+    index_html = Path("app/templates/index.html").read_text(encoding="utf-8")
+    assert "encodeURI(" not in index_html
 
     conflict_status, _, _ = await asgi_request(
         "POST", "/api/reservations", body=payload
